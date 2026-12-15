@@ -24,6 +24,7 @@
 #include "SceneManager.h"
 #include "Ui.h"
 #include "Ui/Dropdown.h"
+#include "Ui/RendererPlugins.h"
 #include "Ui/ToolManager.h"
 #include "Ui/Widget.h"
 #include "Ui/Widgets/ButtonWidget.h"
@@ -40,6 +41,7 @@
 #include "Ui/Widgets/TabWidget.h"
 #include "Ui/WindowManager.h"
 
+#include <OpenLoco/Platform/Platform.h>
 #include <cassert>
 
 namespace OpenLoco::Ui::Windows::Options
@@ -633,7 +635,7 @@ namespace OpenLoco::Ui::Windows::Options
 
     namespace Rendering
     {
-        static constexpr Ui::Size kWindowSize = { 400, 218 };
+        static constexpr Ui::Size kWindowSize = { 400, 314 };
 
         enum widx
         {
@@ -651,6 +653,22 @@ namespace OpenLoco::Ui::Windows::Options
             gridlines_on_landscape,
             cash_popup_rendering,
             show_company_ai_planning,
+            renderer_label,
+            renderer,
+            renderer_btn,
+            open_renderers_folder,
+            renderer_option_0_label,
+            renderer_option_0,
+            renderer_option_0_btn,
+            renderer_option_1_label,
+            renderer_option_1,
+            renderer_option_1_btn,
+            renderer_option_2_label,
+            renderer_option_2,
+            renderer_option_2_btn,
+            renderer_option_3_label,
+            renderer_option_3,
+            renderer_option_3_btn,
 
             frame_user_interface,
             window_frame_style_label,
@@ -670,13 +688,27 @@ namespace OpenLoco::Ui::Windows::Options
             constexpr WidgetId kGridlinesOnLandscape{ "gridlines_on_landscape" };
             constexpr WidgetId kCashPopupRendering{ "cash_popup_rendering" };
             constexpr WidgetId kShowCompanyAiPlanning{ "show_company_ai_planning" };
+            constexpr WidgetId kRenderer{ "renderer" };
+            constexpr WidgetId kRendererBtn{ "renderer_btn" };
+            constexpr WidgetId kOpenRenderersFolder{ "open_renderers_folder" };
+            constexpr WidgetId kRendererOption0{ "renderer_option_0" };
+            constexpr WidgetId kRendererOption0Btn{ "renderer_option_0_btn" };
+            constexpr WidgetId kRendererOption1{ "renderer_option_1" };
+            constexpr WidgetId kRendererOption1Btn{ "renderer_option_1_btn" };
+            constexpr WidgetId kRendererOption2{ "renderer_option_2" };
+            constexpr WidgetId kRendererOption2Btn{ "renderer_option_2_btn" };
+            constexpr WidgetId kRendererOption3{ "renderer_option_3" };
+            constexpr WidgetId kRendererOption3Btn{ "renderer_option_3_btn" };
             constexpr WidgetId kWindowFrameStyle{ "window_frame_style" };
             constexpr WidgetId kWindowFrameStyleBtn{ "window_frame_style_btn" };
         }
 
+        // Rows for the selected plugin's options
+        static constexpr size_t kRendererOptionSlots = 4;
+
         static constexpr auto _widgets = makeWidgets(
             Common::makeCommonWidgets(kWindowSize, StringIds::title_options_rendering),
-            Widgets::GroupBox({ 4, 49 }, { 392, 128 }, WindowColour::secondary, StringIds::frame_map_rendering),
+            Widgets::GroupBox({ 4, 49 }, { 392, 221 }, WindowColour::secondary, StringIds::frame_map_rendering),
 
             Widgets::Label({ 10, 63 }, { 215, 12 }, WindowColour::secondary, ContentAlign::left, StringIds::vehicles_min_scale),
             Widgets::dropdownWidgets(Widx::kVehiclesMinScale, Widx::kVehiclesMinScaleBtn, { 235, 63 }, { 154, 12 }, WindowColour::secondary, StringIds::empty, StringIds::vehicles_min_scale_tip),
@@ -691,10 +723,21 @@ namespace OpenLoco::Ui::Windows::Options
             Widgets::Checkbox(Widx::kGridlinesOnLandscape, { 10, 126 }, { 346, 12 }, WindowColour::secondary, StringIds::gridlines_on_landscape, StringIds::gridlines_on_landscape_tip),
             Widgets::Checkbox(Widx::kCashPopupRendering, { 10, 142 }, { 346, 12 }, WindowColour::secondary, StringIds::cash_popup_rendering, StringIds::tooltip_cash_popup_rendering),
             Widgets::Checkbox(Widx::kShowCompanyAiPlanning, { 10, 158 }, { 346, 12 }, WindowColour::secondary, StringIds::show_company_ai_planning, StringIds::show_company_ai_planning_tip),
+            Widgets::Label({ 10, 174 }, { 215, 12 }, WindowColour::secondary, ContentAlign::left, StringIds::renderer),
+            Widgets::dropdownWidgets(Widx::kRenderer, Widx::kRendererBtn, { 235, 174 }, { 154, 12 }, WindowColour::secondary, StringIds::empty, StringIds::renderer_tip),
+            Widgets::Button(Widx::kOpenRenderersFolder, { 235, 190 }, { 154, 12 }, WindowColour::secondary, StringIds::open_renderers_folder, StringIds::open_renderers_folder_tip),
+            Widgets::Label({ 10, 206 }, { 215, 12 }, WindowColour::secondary, ContentAlign::left, StringIds::stringptr),
+            Widgets::dropdownWidgets(Widx::kRendererOption0, Widx::kRendererOption0Btn, { 235, 206 }, { 154, 12 }, WindowColour::secondary, StringIds::stringptr, StringIds::stringptr),
+            Widgets::Label({ 10, 222 }, { 215, 12 }, WindowColour::secondary, ContentAlign::left, StringIds::stringptr),
+            Widgets::dropdownWidgets(Widx::kRendererOption1, Widx::kRendererOption1Btn, { 235, 222 }, { 154, 12 }, WindowColour::secondary, StringIds::stringptr, StringIds::stringptr),
+            Widgets::Label({ 10, 238 }, { 215, 12 }, WindowColour::secondary, ContentAlign::left, StringIds::stringptr),
+            Widgets::dropdownWidgets(Widx::kRendererOption2, Widx::kRendererOption2Btn, { 235, 238 }, { 154, 12 }, WindowColour::secondary, StringIds::stringptr, StringIds::stringptr),
+            Widgets::Label({ 10, 254 }, { 215, 12 }, WindowColour::secondary, ContentAlign::left, StringIds::stringptr),
+            Widgets::dropdownWidgets(Widx::kRendererOption3, Widx::kRendererOption3Btn, { 235, 254 }, { 154, 12 }, WindowColour::secondary, StringIds::stringptr, StringIds::stringptr),
 
-            Widgets::GroupBox({ 4, 180 }, { 392, 32 }, WindowColour::secondary, StringIds::userInterfaceGroup),
-            Widgets::Label({ 10, 195 }, { 215, 12 }, WindowColour::secondary, ContentAlign::left, StringIds::windowFrameStyle),
-            Widgets::dropdownWidgets(Widx::kWindowFrameStyle, Widx::kWindowFrameStyleBtn, { 235, 194 }, { 154, 12 }, WindowColour::secondary, StringIds::empty, StringIds::windowFrameStyleTip)
+            Widgets::GroupBox({ 4, 274 }, { 392, 32 }, WindowColour::secondary, StringIds::userInterfaceGroup),
+            Widgets::Label({ 10, 289 }, { 215, 12 }, WindowColour::secondary, ContentAlign::left, StringIds::windowFrameStyle),
+            Widgets::dropdownWidgets(Widx::kWindowFrameStyle, Widx::kWindowFrameStyleBtn, { 235, 288 }, { 154, 12 }, WindowColour::secondary, StringIds::empty, StringIds::windowFrameStyleTip)
 
         );
 
@@ -753,7 +796,12 @@ namespace OpenLoco::Ui::Windows::Options
                     cfg.showAiPlanningAsGhosts = !cfg.showAiPlanningAsGhosts;
                     Config::write();
                     Gfx::invalidateScreen();
+                    return;
                 }
+
+                case Widx::kOpenRenderersFolder:
+                    Platform::openFolder(RendererPlugins::getDirectory());
+                    return;
             }
         }
 
@@ -857,6 +905,101 @@ namespace OpenLoco::Ui::Windows::Options
             Gfx::invalidateScreen();
         }
 
+#pragma mark - Renderer
+
+        // The game's renderer, then each plugin
+        static void rendererMouseDown(const Window& self)
+        {
+            const auto& plugins = RendererPlugins::getPlugins();
+            const auto* selected = RendererPlugins::getSelectedPlugin();
+            auto& dropdown = self.widgets[widx::renderer];
+            Dropdown::show(self.x + dropdown.left, self.y + dropdown.top, dropdown.width() - 4, dropdown.height(), self.getColour(WindowColour::secondary), plugins.size() + 1, 0x80);
+            Dropdown::add(0, StringIds::dropdown_stringid, StringIds::renderer_builtin);
+            Dropdown::setItemSelected(0);
+            for (size_t i = 0; i < plugins.size(); i++)
+            {
+                Dropdown::add(i + 1, StringIds::dropdown_stringptr, plugins[i].name.c_str());
+                if (&plugins[i] == selected)
+                {
+                    Dropdown::setItemSelected(static_cast<int16_t>(i + 1));
+                }
+            }
+        }
+
+        static void rendererDropdown(Window& self, int16_t selectedItem)
+        {
+            const auto& plugins = RendererPlugins::getPlugins();
+            if (selectedItem < 0 || static_cast<size_t>(selectedItem) > plugins.size())
+            {
+                return;
+            }
+            Config::get().rendererPlugin = selectedItem == 0 ? std::string{} : plugins[selectedItem - 1].id;
+            Config::write();
+            self.invalidate();
+        }
+
+        // An option widget's row, else kRendererOptionSlots
+        static size_t rendererOptionSlot(WidgetIndex_t wi)
+        {
+            if (wi < widx::renderer_option_0_label || wi > widx::renderer_option_3_btn)
+            {
+                return kRendererOptionSlots;
+            }
+            return static_cast<size_t>(wi - widx::renderer_option_0_label) / 3;
+        }
+
+        static const RendererPlugins::Option* rendererOption(size_t slot)
+        {
+            const auto* plugin = RendererPlugins::getSelectedPlugin();
+            return plugin != nullptr && slot < plugin->options.size() ? &plugin->options[slot] : nullptr;
+        }
+
+        static void rendererOptionMouseDown(const Window& self, size_t slot)
+        {
+            const auto* plugin = RendererPlugins::getSelectedPlugin();
+            const auto* option = rendererOption(slot);
+            if (option == nullptr)
+            {
+                return;
+            }
+            const auto& dropdown = self.widgets[widx::renderer_option_0 + slot * 3];
+            Dropdown::show(self.x + dropdown.left, self.y + dropdown.top, dropdown.width() - 4, dropdown.height(), self.getColour(WindowColour::secondary), option->choices.size(), 0x80);
+            for (size_t i = 0; i < option->choices.size(); i++)
+            {
+                Dropdown::add(i, StringIds::dropdown_stringptr, option->choices[i].c_str());
+            }
+            Dropdown::setItemSelected(static_cast<int16_t>(RendererPlugins::getOptionChoice(*plugin, *option)));
+        }
+
+        static void rendererOptionDropdown(Window& self, size_t slot, int16_t selectedItem)
+        {
+            const auto* plugin = RendererPlugins::getSelectedPlugin();
+            const auto* option = rendererOption(slot);
+            if (option == nullptr || selectedItem < 0)
+            {
+                return;
+            }
+            RendererPlugins::setOptionChoice(*plugin, *option, static_cast<uint32_t>(selectedItem));
+            Config::write();
+            self.invalidate();
+        }
+
+        static std::optional<FormatArguments> tooltip([[maybe_unused]] Window& self, WidgetIndex_t wi, [[maybe_unused]] const WidgetId id)
+        {
+            FormatArguments args{};
+            const auto slot = rendererOptionSlot(wi);
+            if (slot < kRendererOptionSlots)
+            {
+                const auto* option = rendererOption(slot);
+                if (option == nullptr || option->tooltip.empty())
+                {
+                    return std::nullopt;
+                }
+                args.push(option->tooltip.c_str());
+            }
+            return args;
+        }
+
         static void windowFrameStyleMouseDown(const Window& self, [[maybe_unused]] WidgetIndex_t wi)
         {
             auto& dropdown = self.widgets[widx::window_frame_style];
@@ -903,11 +1046,20 @@ namespace OpenLoco::Ui::Windows::Options
                 case Widx::kWindowFrameStyleBtn:
                     windowFrameStyleMouseDown(self, wi);
                     break;
+                case Widx::kRendererBtn:
+                    rendererMouseDown(self);
+                    break;
+                default:
+                    if (const auto slot = rendererOptionSlot(wi); slot < kRendererOptionSlots && static_cast<size_t>(wi) == widx::renderer_option_0_btn + slot * 3)
+                    {
+                        rendererOptionMouseDown(self, slot);
+                    }
+                    break;
             }
         }
 
         // 0x004BFBE8
-        static void onDropdown([[maybe_unused]] Window& self, [[maybe_unused]] WidgetIndex_t wi, const WidgetId id, int16_t item_index)
+        static void onDropdown(Window& self, WidgetIndex_t wi, const WidgetId id, int16_t item_index)
         {
             switch (id)
             {
@@ -922,6 +1074,15 @@ namespace OpenLoco::Ui::Windows::Options
                     break;
                 case Widx::kWindowFrameStyleBtn:
                     windowFrameStyleDropdown(item_index);
+                    break;
+                case Widx::kRendererBtn:
+                    rendererDropdown(self, item_index);
+                    break;
+                default:
+                    if (const auto slot = rendererOptionSlot(wi); slot < kRendererOptionSlots && static_cast<size_t>(wi) == widx::renderer_option_0_btn + slot * 3)
+                    {
+                        rendererOptionDropdown(self, slot, item_index);
+                    }
                     break;
             }
         }
@@ -987,6 +1148,41 @@ namespace OpenLoco::Ui::Windows::Options
             {
                 self.activatedWidgets |= (1ULL << widx::show_company_ai_planning);
             }
+
+            if (const auto* plugin = RendererPlugins::getSelectedPlugin(); plugin != nullptr)
+            {
+                self.widgets[widx::renderer].text = StringIds::stringptr;
+                FormatArguments args{ self.widgets[widx::renderer].textArgs };
+                args.push(plugin->name.c_str());
+            }
+            else
+            {
+                self.widgets[widx::renderer].text = StringIds::renderer_builtin;
+            }
+
+            // The selected plugin's options, one row each
+            const auto* plugin = RendererPlugins::getSelectedPlugin();
+            for (size_t slot = 0; slot < kRendererOptionSlots; slot++)
+            {
+                const auto* option = rendererOption(slot);
+                const auto first = widx::renderer_option_0_label + slot * 3;
+                for (size_t i = 0; i < 3; i++)
+                {
+                    self.widgets[first + i].hidden = option == nullptr;
+                }
+                if (option == nullptr)
+                {
+                    continue;
+                }
+                self.widgets[first].text = StringIds::stringptr;
+                FormatArguments labelArgs{ self.widgets[first].textArgs };
+                labelArgs.push(option->name.c_str());
+
+                self.widgets[first + 1].text = StringIds::stringptr;
+                self.widgets[first + 1].tooltip = option->tooltip.empty() ? StringIds::null : StringIds::stringptr;
+                FormatArguments choiceArgs{ self.widgets[first + 1].textArgs };
+                choiceArgs.push(option->choices[RendererPlugins::getOptionChoice(*plugin, *option)].c_str());
+            }
         }
 
         // 0x004BFAF9
@@ -1002,6 +1198,7 @@ namespace OpenLoco::Ui::Windows::Options
             .onMouseDown = onMouseDown,
             .onDropdown = onDropdown,
             .onTick = onTick,
+            .tooltip = tooltip,
             .prepareDraw = prepareDraw,
             .draw = draw,
         };

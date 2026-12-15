@@ -2191,6 +2191,11 @@ namespace OpenLoco::StringIds
     constexpr StringId error_invalid_file_type = 2479;
     constexpr StringId shortcut_rotate_view_clockwise = 2480;
     constexpr StringId shortcut_rotate_view_anti_clockwise = 2481;
+    constexpr StringId renderer = 2482;
+    constexpr StringId renderer_tip = 2483;
+    constexpr StringId renderer_builtin = 2484;
+    constexpr StringId open_renderers_folder = 2485;
+    constexpr StringId open_renderers_folder_tip = 2486;
 
     constexpr StringId temporary_object_load_str_0 = 8192;
     constexpr StringId temporary_object_load_str_1 = 8193;

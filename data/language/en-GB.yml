@@ -2534,3 +2534,8 @@ strings:
   2479: "Invalid file type"
   2480: "Rotate View Clockwise"
   2481: "Rotate View Anti-Clockwise"
+  2482: "{COLOUR WINDOW_2}Renderer:"
+  2483: "{SMALLFONT}{COLOUR BLACK}What draws the main view: the game, or a renderer plugin from the renderers folder (restart the game after adding one)."
+  2484: "Built-in"
+  2485: "Open Renderers Folder"
+  2486: "{SMALLFONT}{COLOUR BLACK}Show the folder where the game looks for renderer plugins."

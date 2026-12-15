@@ -13,6 +13,8 @@ namespace OpenLoco::Platform
     fs::path getDataDirectory();
     fs::path getUserDirectory();
     fs::path showFolderPicker(const std::string& title);
+    // Creates the folder and shows it in the file browser
+    bool openFolder(const fs::path& path);
     fs::path getCurrentExecutablePath();
 
     std::vector<fs::path> getDrives();
