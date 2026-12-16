@@ -20,6 +20,7 @@
 #include <SDL3/SDL_loadso.h>
 #include <algorithm>
 #include <chrono>
+#include <cmath>
 #include <cstring>
 #include <optional>
 #include <vector>
@@ -196,9 +197,45 @@ namespace OpenLoco::Ui::RendererPlugins
             }
         }
 
+        // The surface's height at a world position, as drawn: its corners' heights, the tile folded along the diagonal
+        // whose ends are level (the lower, for a valley). TileManager::getHeight estimates within a tile (on the raised
+        // half of a corner-down slope it is a step high).
         int32_t getLandHeight(int32_t x, int32_t y)
         {
-            return World::TileManager::getHeight(World::Pos2{ static_cast<coord_t>(x), static_cast<coord_t>(y) }).landHeight;
+            const auto pos = World::Pos2{ static_cast<coord_t>(x), static_cast<coord_t>(y) };
+            if ((unsigned)pos.x >= (World::kMapWidth - 1) || (unsigned)pos.y >= (World::kMapHeight - 1))
+            {
+                return World::TileManager::getHeight(pos).landHeight;
+            }
+            const auto* surface = World::TileManager::get(pos).surface();
+            if (surface == nullptr)
+            {
+                return World::TileManager::getHeight(pos).landHeight;
+            }
+            // South (0, 0), east (32, 0), north (32, 32) and west (0, 32)
+            constexpr uint8_t kCorners[4] = { World::SurfaceSlope::CornerUp::south, World::SurfaceSlope::CornerUp::east,
+                                              World::SurfaceSlope::CornerUp::north, World::SurfaceSlope::CornerUp::west };
+            int32_t h[4];
+            for (int i = 0; i < 4; i++)
+            {
+                h[i] = World::TileManager::getSurfaceCornerDownHeight(*surface, kCorners[i]) * World::kSmallZStep;
+            }
+            const float fx = (pos.x & 31) / 32.0f, fy = (pos.y & 31) / 32.0f;
+            const auto level = [&](int a, int b) { return std::make_pair(std::abs(h[a] - h[b]), h[a] + h[b]); };
+            float height;
+            if (level(1, 3) < level(0, 2))
+            {
+                // Folded along east-west: the south half and the north half
+                height = fx + fy <= 1.0f ? h[0] + (h[1] - h[0]) * fx + (h[3] - h[0]) * fy
+                                         : h[2] + (h[3] - h[2]) * (1.0f - fx) + (h[1] - h[2]) * (1.0f - fy);
+            }
+            else
+            {
+                // Folded along south-north: the east half and the west half
+                height = fx >= fy ? h[1] + (h[0] - h[1]) * (1.0f - fx) + (h[2] - h[1]) * fy
+                                  : h[3] + (h[2] - h[3]) * fx + (h[0] - h[3]) * (1.0f - fy);
+            }
+            return static_cast<int32_t>(std::lround(height));
         }
 
         const Description* _activePlugin = nullptr; // the plugin whose renderer is created
